@@ -13,7 +13,8 @@
 
 1. `_template.md` 를 원하는 분야 폴더에 복사한다.
 2. 머리말의 `title`, `summary`, `tags`, `updated` 를 채운다.
-3. 푸시하면 GitHub Action 이 지도를 다시 그린다. 로컬에서 바로 보려면 `node scripts/build-map.mjs`.
+3. 소개·로드맵 같은 고정 화면은 `pages/` 에 있다. 새 화면은 `pages/이름.md` 를 만들고 머리말에 `title`, `order` 를 적으면 위쪽 메뉴에 붙는다.
+4. 푸시하면 GitHub Action 이 지도를 다시 그린다. 로컬에서 바로 보려면 `node scripts/build-map.mjs`.
 
 <!-- MAP:START -->
 ## 지도

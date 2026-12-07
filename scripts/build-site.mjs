@@ -3,7 +3,7 @@
 //   node scripts/build-site.mjs
 import { mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ROOT, collectNotes, groupByCategory } from './notes.mjs';
+import { ROOT, collectNotes, collectPages, groupByCategory } from './notes.mjs';
 
 const OUT = join(ROOT, '_site');
 
@@ -23,6 +23,7 @@ await writeFile(
     // GitHub Actions 에서는 "owner/repo" 가 들어온다. 로컬에선 비어 있어 편집 링크가 숨는다.
     repo: process.env.GITHUB_REPOSITORY || '',
     groups,
+    pages: await collectPages(),
     notes: notes.map((n) => ({ ...n, folder: n.folder || '(기타)' })),
   }),
 );

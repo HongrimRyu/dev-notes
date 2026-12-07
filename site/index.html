@@ -31,6 +31,10 @@
   header .wrap { display: flex; align-items: center; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
   .brand { font-weight: 700; color: var(--ink); white-space: nowrap; }
   .brand:hover { text-decoration: none; }
+  nav.menu { display: flex; gap: 4px; }
+  nav.menu a { color: var(--muted); font-size: 15px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  nav.menu a:hover { color: var(--ink); text-decoration: none; background: var(--surface); }
+  nav.menu a.on { color: var(--ink); font-weight: 600; }
   .search { flex: 1; position: relative; }
   .search input {
     width: 100%; padding: 10px 40px 10px 14px; font: inherit; color: var(--ink);
@@ -91,9 +95,12 @@
   .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
   .prose th, .prose td { border: 1px solid var(--line); padding: 6px 10px; }
   .prose img { max-width: 100%; }
+  .prose li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.4em; }
+  .prose input[type="checkbox"] { margin-right: 6px; accent-color: var(--accent); }
 
   @media (max-width: 560px) {
-    header .wrap { flex-direction: column; align-items: stretch; gap: 10px; }
+    header .wrap { flex-wrap: wrap; gap: 10px; }
+    .search { flex-basis: 100%; order: 3; }
     .search kbd { display: none; }
     .note h1 { font-size: 24px; }
   }
@@ -103,6 +110,7 @@
 <header>
   <div class="wrap">
     <a class="brand" href="#/">개발 노트</a>
+    <nav class="menu" id="menu" aria-label="페이지"></nav>
     <label class="search">
       <input id="q" type="search" placeholder="제목·내용·#태그로 찾기" autocomplete="off" aria-label="노트 검색">
       <kbd>/</kbd>
@@ -115,7 +123,8 @@
 <script>
 const app = document.getElementById('app');
 const q = document.getElementById('q');
-let DATA = { repo: '', groups: [], notes: [] };
+const menu = document.getElementById('menu');
+let DATA = { repo: '', groups: [], pages: [], notes: [] };
 let active = 0;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -211,9 +220,8 @@ function renderMap() {
 function renderNote(path) {
   const n = DATA.notes.find((x) => x.path === path);
   if (!n) { app.innerHTML = `<p class="noresult">노트를 찾을 수 없어요: ${esc(path)}</p>`; return; }
-  const body = n.body.replace(/^\s*# .*\n/, ''); // 제목은 위에서 따로 보여 준다
-  const html = window.marked ? marked.parse(body) : `<pre>${esc(body)}</pre>`;
-  const edit = DATA.repo ? ` · <a href="https://github.com/${DATA.repo}/edit/main/${encodeURI(n.path)}">GitHub에서 고치기</a>` : '';
+  const html = renderMarkdown(n.body);
+  const edit = editLink(n.path, ' · ');
   app.innerHTML = `<article class="note">
     <div class="crumbs"><a href="#/">지도</a> › ${esc(labelOf(n.folder))}</div>
     <h1>${esc(n.title)}</h1>
@@ -224,20 +232,57 @@ function renderNote(path) {
     </div>
     <div class="prose">${html}</div>
   </article>`;
-  // 노트 안의 상대 링크(../debug/x.md)를 페이지 안 이동으로 바꾼다
-  for (const a of app.querySelectorAll('.prose a[href]')) {
-    const href = a.getAttribute('href');
-    if (/^[a-z]+:|^#/i.test(href) || !/\.md(#.*)?$/.test(href)) continue;
-    const url = new URL(href, 'https://x/' + n.path);
-    a.setAttribute('href', '#' + url.pathname);
-  }
+  fixLinks(n.path);
   window.scrollTo(0, 0);
 }
 
+// ── 고정 화면 (pages/*.md: 소개·로드맵 …) ────────────
+function renderPage(p) {
+  app.innerHTML = `<article class="note">
+    <h1>${esc(p.title)}</h1>
+    <div class="info">${editLink(p.path)}</div>
+    <div class="prose">${renderMarkdown(p.body)}</div>
+  </article>`;
+  fixLinks(p.path);
+  window.scrollTo(0, 0);
+}
+
+function renderMenu(current) {
+  menu.innerHTML = [{ slug: '', title: '지도' }, ...DATA.pages]
+    .map((p) => `<a href="#/${encodeURI(p.slug)}" class="${p.slug === current ? 'on' : ''}">${esc(p.title)}</a>`)
+    .join('');
+}
+
+// ── 공용 ─────────────────────────────────────────────
+function renderMarkdown(body) {
+  body = body.replace(/^\s*# .*\n/, ''); // 제목은 위에서 따로 보여 준다
+  return window.marked ? marked.parse(body) : `<pre>${esc(body)}</pre>`;
+}
+
+function editLink(path, prefix = '') {
+  return DATA.repo ? `${prefix}<a href="https://github.com/${DATA.repo}/edit/main/${encodeURI(path)}">GitHub에서 고치기</a>` : '';
+}
+
+// 본문 안의 상대 링크(../debug/x.md)를 페이지 안 이동으로 바꾼다
+function fixLinks(fromPath) {
+  for (const a of app.querySelectorAll('.prose a[href]')) {
+    const href = a.getAttribute('href');
+    if (/^[a-z]+:|^#/i.test(href) || !/\.md(#.*)?$/.test(href)) continue;
+    const url = new URL(href, 'https://x/' + fromPath);
+    a.setAttribute('href', '#' + url.pathname);
+  }
+}
+
 // ── 라우팅·키보드 ────────────────────────────────────
+// #/            → 지도
+// #/about       → pages/about.md
+// #/폴더/x.md    → 노트
 function route() {
-  if (q.value.trim()) return renderSearch(q.value.trim());
   const path = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  const page = DATA.pages.find((p) => p.slug === path);
+  renderMenu(q.value.trim() ? null : page ? page.slug : path ? null : '');
+  if (q.value.trim()) return renderSearch(q.value.trim());
+  if (page) return renderPage(page);
   path ? renderNote(path) : renderMap();
 }
 
