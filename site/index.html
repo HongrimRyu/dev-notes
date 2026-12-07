@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개발 노트</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #fbfbfa; --surface: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e6e6e3;
+    --accent: #2f5bd3; --accent-soft: #e9eefc; --mark: #fff1a8; --code-bg: #f3f3f1;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416; --surface: #1c1c1f; --ink: #ececef; --muted: #9a9aa2; --line: #2c2c31;
+      --accent: #8aa8ff; --accent-soft: #232a40; --mark: #5a4b10; --code-bg: #232327;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+  .brand { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .brand:hover { text-decoration: none; }
+  .search { flex: 1; position: relative; }
+  .search input {
+    width: 100%; padding: 10px 40px 10px 14px; font: inherit; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); outline: none;
+  }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font: 12px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 6px; pointer-events: none;
+  }
+
+  main { padding: 28px 0 80px; }
+  .stats { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  h2.section { font-size: 13px; letter-spacing: .04em; color: var(--muted); font-weight: 600; margin: 36px 0 12px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; }
+  .card h3 .count { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .card .desc { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .card ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .card li { padding: 3px 0; font-size: 15px; }
+  .card .empty { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+    background: var(--accent-soft); color: var(--accent); border: 0;
+  }
+  .chip .n { opacity: .7; margin-left: 3px; }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .list .date { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .results { list-style: none; margin: 0; padding: 0; }
+  .results li a {
+    display: block; padding: 12px 14px; border-radius: var(--radius); color: var(--ink); border: 1px solid transparent;
+  }
+  .results li a:hover, .results li.active a { background: var(--surface); border-color: var(--line); text-decoration: none; }
+  .results .title { font-weight: 600; }
+  .results .meta { color: var(--muted); font-size: 13px; }
+  .results .snippet { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .noresult { color: var(--muted); }
+
+  .crumbs { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .note h1 { font-size: 28px; line-height: 1.3; margin: 0 0 8px; }
+  .note .summary { color: var(--muted); margin: 0 0 12px; }
+  .note .info { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+  .prose h2 { font-size: 19px; margin: 32px 0 10px; }
+  .prose h3 { font-size: 16px; margin: 24px 0 8px; }
+  .prose code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+  .prose pre { background: var(--code-bg); padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; }
+  .prose pre code { background: none; padding: 0; }
+  .prose blockquote { margin: 0; padding: 2px 16px; border-left: 3px solid var(--line); color: var(--muted); }
+  .prose table { border-collapse: collapse; display: block; overflow-x: auto; }
+  .prose th, .prose td { border: 1px solid var(--line); padding: 6px 10px; }
+  .prose img { max-width: 100%; }
+
+  @media (max-width: 560px) {
+    header .wrap { flex-direction: column; align-items: stretch; gap: 10px; }
+    .search kbd { display: none; }
+    .note h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#/">개발 노트</a>
+    <label class="search">
+      <input id="q" type="search" placeholder="제목·내용·#태그로 찾기" autocomplete="off" aria-label="노트 검색">
+      <kbd>/</kbd>
+    </label>
+  </div>
+</header>
+<main class="wrap" id="app"><p class="stats">불러오는 중…</p></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+const app = document.getElementById('app');
+const q = document.getElementById('q');
+let DATA = { repo: '', groups: [], notes: [] };
+let active = 0;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const noteHref = (n) => '#/' + encodeURI(n.path);
+const labelOf = (folder) => DATA.groups.find((g) => g.folder === folder)?.label || folder;
+
+// ── 검색 ─────────────────────────────────────────────
+function parseQuery(text) {
+  return text.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matches(note, terms) {
+  const hay = [note.title, note.summary, note.body, note.tags.map((t) => '#' + t).join(' ')].join('\n').toLowerCase();
+  return terms.every((t) => hay.includes(t));
+}
+
+// 검색어에 맞는 노트들 중 무엇을 위로 올릴지 정하는 점수. 클수록 위.
+// terms 는 소문자로 바뀐 검색어 배열 (예: ['git', '#협업']).
+// TODO(human): 제목·태그·요약·본문 중 어디서 걸렸는지에 따라 점수 매기기
+function scoreNote(note, terms) {
+  return 0;
+}
+
+function snippet(note, terms) {
+  const body = note.body.replace(/```[\s\S]*?```/g, ' ').replace(/[#*`>\-]/g, ' ').replace(/\s+/g, ' ');
+  const lower = body.toLowerCase();
+  const hit = terms.map((t) => lower.indexOf(t.replace(/^#/, ''))).filter((i) => i >= 0).sort((a, b) => a - b)[0];
+  if (hit === undefined) return '';
+  const from = Math.max(0, hit - 40);
+  return (from > 0 ? '…' : '') + body.slice(from, hit + 80).trim() + '…';
+}
+
+function highlight(text, terms) {
+  let html = esc(text);
+  for (const t of terms) {
+    const word = t.replace(/^#/, '');
+    if (!word) continue;
+    const re = new RegExp(esc(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    html = html.replace(re, (m) => `<mark>${m}</mark>`);
+  }
+  return html;
+}
+
+function renderSearch(text) {
+  const terms = parseQuery(text);
+  const found = DATA.notes
+    .filter((n) => matches(n, terms))
+    .map((n) => ({ n, score: scoreNote(n, terms) }))
+    .sort((a, b) => b.score - a.score || a.n.title.localeCompare(b.n.title, 'ko'))
+    .map((r) => r.n);
+  active = Math.min(active, Math.max(found.length - 1, 0));
+  if (!found.length) {
+    app.innerHTML = `<p class="noresult">“${esc(text)}”에 맞는 노트가 없어요.</p>`;
+    return;
+  }
+  app.innerHTML = `<p class="stats">${found.length}개 · ↑↓ 로 고르고 Enter</p><ul class="results">${found
+    .map((n, i) => `<li class="${i === active ? 'active' : ''}"><a href="${noteHref(n)}">
+      <div class="title">${highlight(n.title, terms)}</div>
+      <div class="meta">${esc(labelOf(n.folder))}${n.tags.length ? ' · ' + n.tags.map((t) => '#' + esc(t)).join(' ') : ''}</div>
+      <div class="snippet">${highlight(n.summary, terms)}</div>
+      ${(() => { const s = snippet(n, terms); return s ? `<div class="snippet">${highlight(s, terms)}</div>` : ''; })()}
+    </a></li>`).join('')}</ul>`;
+}
+
+// ── 지도 ─────────────────────────────────────────────
+function renderMap() {
+  const byFolder = new Map(DATA.groups.map((g) => [g.folder, []]));
+  for (const n of DATA.notes) byFolder.get(n.folder)?.push(n);
+  const tags = new Map();
+  for (const n of DATA.notes) for (const t of n.tags) tags.set(t, (tags.get(t) || 0) + 1);
+  const recent = DATA.notes.filter((n) => n.updated).sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 10);
+
+  app.innerHTML = `
+    <p class="stats">노트 ${DATA.notes.length}개 · 태그 ${tags.size}개</p>
+    <div class="grid">${DATA.groups.map((g) => {
+      const list = byFolder.get(g.folder).sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+      return `<section class="card">
+        <h3><span>${esc(g.label)}</span><span class="count">${list.length}</span></h3>
+        ${g.description ? `<p class="desc">${esc(g.description)}</p>` : ''}
+        ${list.length
+          ? `<ul>${list.map((n) => `<li><a href="${noteHref(n)}" title="${esc(n.summary)}">${esc(n.title)}</a></li>`).join('')}</ul>`
+          : '<div class="empty">아직 없음</div>'}
+      </section>`;
+    }).join('')}</div>
+    <h2 class="section">태그</h2>
+    <div class="chips">${[...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+      .map(([t, c]) => `<button class="chip" data-tag="${esc(t)}">#${esc(t)}<span class="n">${c}</span></button>`).join('')}</div>
+    <h2 class="section">최근 고친 노트</h2>
+    <ul class="list">${recent.map((n) => `<li><span class="date">${esc(n.updated)}</span><a href="${noteHref(n)}">${esc(n.title)}</a></li>`).join('')}</ul>`;
+}
+
+// ── 노트 ─────────────────────────────────────────────
+function renderNote(path) {
+  const n = DATA.notes.find((x) => x.path === path);
+  if (!n) { app.innerHTML = `<p class="noresult">노트를 찾을 수 없어요: ${esc(path)}</p>`; return; }
+  const body = n.body.replace(/^\s*# .*\n/, ''); // 제목은 위에서 따로 보여 준다
+  const html = window.marked ? marked.parse(body) : `<pre>${esc(body)}</pre>`;
+  const edit = DATA.repo ? ` · <a href="https://github.com/${DATA.repo}/edit/main/${encodeURI(n.path)}">GitHub에서 고치기</a>` : '';
+  app.innerHTML = `<article class="note">
+    <div class="crumbs"><a href="#/">지도</a> › ${esc(labelOf(n.folder))}</div>
+    <h1>${esc(n.title)}</h1>
+    ${n.summary ? `<p class="summary">${esc(n.summary)}</p>` : ''}
+    <div class="info">
+      ${n.tags.map((t) => `<button class="chip" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
+      <span>${esc(n.updated)}${edit}</span>
+    </div>
+    <div class="prose">${html}</div>
+  </article>`;
+  // 노트 안의 상대 링크(../debug/x.md)를 페이지 안 이동으로 바꾼다
+  for (const a of app.querySelectorAll('.prose a[href]')) {
+    const href = a.getAttribute('href');
+    if (/^[a-z]+:|^#/i.test(href) || !/\.md(#.*)?$/.test(href)) continue;
+    const url = new URL(href, 'https://x/' + n.path);
+    a.setAttribute('href', '#' + url.pathname);
+  }
+  window.scrollTo(0, 0);
+}
+
+// ── 라우팅·키보드 ────────────────────────────────────
+function route() {
+  if (q.value.trim()) return renderSearch(q.value.trim());
+  const path = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  path ? renderNote(path) : renderMap();
+}
+
+q.addEventListener('input', () => { active = 0; route(); });
+q.addEventListener('keydown', (e) => {
+  const items = app.querySelectorAll('.results li');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!items.length) return;
+    active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    renderSearch(q.value.trim());
+  } else if (e.key === 'Enter') {
+    const link = items[active]?.querySelector('a');
+    if (link) { q.value = ''; location.hash = link.getAttribute('href'); q.blur(); }
+  } else if (e.key === 'Escape') {
+    q.value = ''; q.blur(); route();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+});
+app.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-tag]');
+  if (chip) { q.value = '#' + chip.dataset.tag; active = 0; route(); q.focus(); return; }
+  if (e.target.closest('a[href^="#/"]') && q.value) q.value = '';
+});
+window.addEventListener('hashchange', () => { if (!q.value) route(); });
+
+fetch('notes.json')
+  .then((r) => r.json())
+  .then((d) => { DATA = d; route(); })
+  .catch(() => { app.innerHTML = '<p class="noresult">notes.json 을 불러오지 못했어요.</p>'; });
+</script>
+</body>
+</html>
